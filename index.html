@@ -61,7 +61,7 @@ footer{max-width:1160px;margin:0 auto 30px;padding:0 20px;color:#8292a0;font-siz
   <div class="layout">
     <section class="card">
       <div class="card-pad" style="padding-bottom:14px">
-        <div class="section-head"><div><div class="step">Langkah 1</div><h2>Tonton video sampai selesai</h2></div><span class="tag" style="background:#edf4f7;color:#456174;border-color:transparent">Wajib</span></div>
+        <div class="section-head"><div><div class="step">Langkah 1</div><h2>Tonton seluruh video pembelajaran</h2></div><span class="tag" style="background:#edf4f7;color:#456174;border-color:transparent">Wajib</span></div>
         <p style="font-size:13px;color:var(--muted);margin:0">Materi dan kuis akan terbuka otomatis setelah keempat video dalam playlist selesai ditonton.</p>
       </div>
       <div class="video-wrap"><div class="video-frame"><div id="player"></div><div id="videoFallback" class="video-placeholder"><div><strong>Memuat video pembelajaran…</strong><small>Pastikan koneksi internet aktif.</small></div></div></div></div>
@@ -180,7 +180,7 @@ function onPlayerStateChange(event){
    else {setStatus("Video selesai ("+count+"/4). Lanjutkan ke video berikutnya dalam playlist.","live");}
  }
 }
-function startVideoProgress(){if(window.videoProgressLoop)return;window.videoProgressLoop=setInterval(()=>{if(!player||!playerReady||videoCompleted)return;let d=player.getDuration(),t=player.getCurrentTime();if(d>0){let p=Math.min(99,Math.floor(t/d*100));document.getElementById("videoProgress").style.width=p+"%";document.getElementById("videoPercent").textContent=p+"%";}},1000);}
+function startVideoProgress(){if(window.videoProgressLoop)return;window.videoProgressLoop=setInterval(()=>{if(!player||!playerReady||videoCompleted)return;let d=player.getDuration(),t=player.getCurrentTime();if(d>0){let done=VIDEO_IDS.filter(id=>watchedVideos.has(id)).length;let p=Math.min(99,Math.floor((done+t/d)/VIDEO_IDS.length*100));document.getElementById("videoProgress").style.width=p+"%";document.getElementById("videoPercent").textContent=p+"%";}},1000);}
 function onPlayerError(event){let msg="Video tidak dapat diputar di dalam halaman (kode "+event.data+").";if(event.data===101||event.data===150)msg="Pemilik video tidak mengizinkan pemutaran melalui embed. Buka video langsung di YouTube; status selesai mungkin tidak dapat dideteksi di halaman ini.";document.getElementById("videoFallback").classList.remove("hidden");document.getElementById("videoFallback").innerHTML="<div><strong>Video tidak dapat dimuat</strong><small>"+msg+"</small><p><a style='color:#8ce2d6' href='https://www.youtube.com/watch?v="+VIDEO_ID+"' target='_blank' rel='noopener'>Buka video di YouTube ↗</a></p></div>";setStatus("Terjadi kendala pada pemutar video.","");}
 (function loadYT(){let s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);})();
 function startQuiz(){if(!videoCompleted)return;duration=parseInt(document.getElementById("duration").value,10);remaining=duration;current=0;answers=Array(questions.length).fill(null);quizStarted=true;quizFinished=false;document.getElementById("quizStart").classList.add("hidden");document.getElementById("quizResult").classList.remove("show");document.getElementById("quizArea").classList.remove("hidden");document.getElementById("journey3").classList.add("active");renderQuestion();updateTimer();timerHandle=setInterval(()=>{remaining--;updateTimer();if(remaining<=0)finishQuiz(true);},1000);}
