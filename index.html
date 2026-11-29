@@ -62,12 +62,12 @@ footer{max-width:1160px;margin:0 auto 30px;padding:0 20px;color:#8292a0;font-siz
     <section class="card">
       <div class="card-pad" style="padding-bottom:14px">
         <div class="section-head"><div><div class="step">Langkah 1</div><h2>Tonton video sampai selesai</h2></div><span class="tag" style="background:#edf4f7;color:#456174;border-color:transparent">Wajib</span></div>
-        <p style="font-size:13px;color:var(--muted);margin:0">Materi dan kuis akan terbuka otomatis setelah video mencapai akhir pemutaran.</p>
+        <p style="font-size:13px;color:var(--muted);margin:0">Materi dan kuis akan terbuka otomatis setelah keempat video dalam playlist selesai ditonton.</p>
       </div>
       <div class="video-wrap"><div class="video-frame"><div id="player"></div><div id="videoFallback" class="video-placeholder"><div><strong>Memuat video pembelajaran…</strong><small>Pastikan koneksi internet aktif.</small></div></div></div></div>
       <div class="video-status"><span id="statusDot" class="dot"></span><div style="flex:1"><div id="videoStatus" class="status-text"><b>Status:</b> Menunggu video dimulai</div><div class="progress"><span id="videoProgress"></span></div></div><span id="videoPercent" style="font-size:11px;color:var(--muted);font-weight:800">0%</span></div>
       <div class="card-pad">
-        <div id="lockedNotice" class="locked"><div class="lock-icon">🔒</div><div><b>Materi dan kuis terkunci</b><br>Putar video hingga selesai. Jangan tutup halaman sebelum pemutaran berakhir.</div></div>
+        <div id="lockedNotice" class="locked"><div class="lock-icon">🔒</div><div><b>Materi dan kuis terkunci</b><br>Tonton seluruh 4 video dalam playlist hingga selesai. Materi dan kuis akan terbuka setelah semuanya selesai.</div></div>
         <div id="unlockedNotice" class="unlock-banner">✓ Video selesai! Materi pembelajaran dan kuis sekarang telah terbuka.</div>
         <div class="content-area">
           <div class="tabs">
@@ -127,21 +127,24 @@ footer{max-width:1160px;margin:0 auto 30px;padding:0 20px;color:#8292a0;font-siz
     <aside class="card side-card">
       <h3>Alur pembelajaran</h3>
       <div class="journey">
-        <div class="journey-item active" id="journey1"><div class="journey-num">1</div><div><b>Tonton video</b><small>Putar sampai selesai</small></div></div>
+        <div class="journey-item active" id="journey1"><div class="journey-num">1</div><div><b>Tonton 4 video</b><small>Selesaikan seluruh playlist</small></div></div>
         <div class="journey-item" id="journey2"><div class="journey-num">2</div><div><b>Pelajari materi</b><small>ALT, AST, dan ALP</small></div></div>
         <div class="journey-item" id="journey3"><div class="journey-num">3</div><div><b>Kerjakan kuis</b><small>10 soal dengan batas waktu</small></div></div>
         <div class="journey-item" id="journey4"><div class="journey-num">4</div><div><b>Lihat hasil</b><small>Nilai dan pembahasan</small></div></div>
       </div>
       <div class="setting"><label for="duration">Pengaturan timer kuis</label><select id="duration"><option value="300">5 menit</option><option value="600">10 menit</option><option value="900">15 menit</option></select><small style="display:block;color:var(--muted);margin-top:7px;font-size:11px">Dapat diatur sebelum kuis dimulai.</small></div>
-      <div class="setting"><b style="font-size:12px">Ketentuan akses</b><p style="font-size:11px;color:var(--muted);margin:6px 0 0">Akses terbuka setelah YouTube mengirim status video selesai (ENDED). Status tersimpan pada browser/perangkat ini.</p></div>
-      <div class="setting"><a href="https://www.youtube.com/watch?v=wH66Kph4b6Y" target="_blank" rel="noopener" style="font-size:12px;color:#087d70;font-weight:800">Buka video di YouTube ↗</a></div>
+      <div class="setting"><b style="font-size:12px">Ketentuan akses</b><p style="font-size:11px;color:var(--muted);margin:6px 0 0">Akses terbuka setelah keempat video dalam playlist mengirim status selesai (ENDED). Progres tersimpan pada browser/perangkat ini.</p></div>
+      <div class="setting"><a href="https://www.youtube.com/playlist?list=PLRQzQfZ3sqhc" target="_blank" rel="noopener" style="font-size:12px;color:#087d70;font-weight:800">Buka playlist lengkap di YouTube ↗</a></div>
     </aside>
   </div>
 </main>
 <footer><span>Praktikum Biokimia Biomedik 4 · Fakultas Kedokteran Universitas Surabaya</span><span>Media pembelajaran mandiri</span></footer>
 <script>
-const VIDEO_ID = "wH66Kph4b6Y";
-const STORAGE_KEY = "biomedik4_praktikum1_video_completed_v1";
+const PLAYLIST_ID = "PLRQzQfZ3sqhc";
+const VIDEO_IDS = ["asGINrHgnuY","ufzT9zR2HFY","AIHuOk-huKc","wH66Kph4b6Y"];
+const STORAGE_KEY = "biomedik4_praktikum1_playlist_completed_v2";
+const WATCHED_KEY = "biomedik4_praktikum1_playlist_watched_v2";
+let watchedVideos = new Set(JSON.parse(localStorage.getItem(WATCHED_KEY)||"[]"));
 let player = null, playerReady = false, videoCompleted = localStorage.getItem(STORAGE_KEY)==="yes";
 let duration = 300, remaining = 300, timerHandle = null, current = 0, answers = Array(10).fill(null), quizStarted=false, quizFinished=false;
 
@@ -161,8 +164,22 @@ const questions = [
 function setStatus(text,mode){document.getElementById("videoStatus").innerHTML="<b>Status:</b> "+text;document.getElementById("statusDot").className="dot "+(mode||"");}
 function unlock(){if(videoCompleted)return;videoCompleted=true;localStorage.setItem(STORAGE_KEY,"yes");document.getElementById("lockedNotice").classList.add("hidden");document.getElementById("unlockedNotice").classList.add("show");document.getElementById("tabMateri").disabled=false;document.getElementById("tabKuis").disabled=false;document.getElementById("journey2").classList.add("active");document.getElementById("journey3").classList.add("active");setStatus("Video selesai. Materi dan kuis terbuka.","done");document.getElementById("videoProgress").style.width="100%";document.getElementById("videoPercent").textContent="100%";showTab("materi");}
 function showTab(which){if(!videoCompleted)return;document.getElementById("materiPanel").classList.toggle("active",which==="materi");document.getElementById("kuisPanel").classList.toggle("active",which==="kuis");document.getElementById("tabMateri").classList.toggle("active",which==="materi");document.getElementById("tabKuis").classList.toggle("active",which==="kuis");}
-function onYouTubeIframeAPIReady(){player=new YT.Player("player",{videoId:VIDEO_ID,width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,enablejsapi:1},events:{onReady:()=>{playerReady=true;document.getElementById("videoFallback").classList.add("hidden");if(videoCompleted){setStatus("Video telah diselesaikan pada perangkat ini.","done");document.getElementById("videoProgress").style.width="100%";document.getElementById("videoPercent").textContent="100%";document.getElementById("lockedNotice").classList.add("hidden");document.getElementById("unlockedNotice").classList.add("show");document.getElementById("tabMateri").disabled=false;document.getElementById("tabKuis").disabled=false;document.getElementById("journey2").classList.add("active");document.getElementById("journey3").classList.add("active");}},onStateChange:onPlayerStateChange,onError:onPlayerError}});}
-function onPlayerStateChange(event){if(event.data===YT.PlayerState.PLAYING){setStatus("Video sedang diputar.","live");startVideoProgress();}else if(event.data===YT.PlayerState.PAUSED){setStatus("Video dijeda. Lanjutkan hingga selesai.","");}else if(event.data===YT.PlayerState.BUFFERING){setStatus("Video sedang dimuat…","live");}else if(event.data===YT.PlayerState.ENDED){unlock();}}
+function onYouTubeIframeAPIReady(){player=new YT.Player("player",{width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,enablejsapi:1,listType:"playlist",list:PLAYLIST_ID},events:{onReady:()=>{playerReady=true;player.loadPlaylist({list:PLAYLIST_ID,listType:"playlist",index:0});document.getElementById("videoFallback").classList.add("hidden");if(videoCompleted){setStatus("Seluruh playlist telah diselesaikan pada perangkat ini.","done");document.getElementById("videoProgress").style.width="100%";document.getElementById("videoPercent").textContent="100%";document.getElementById("lockedNotice").classList.add("hidden");document.getElementById("unlockedNotice").classList.add("show");document.getElementById("tabMateri").disabled=false;document.getElementById("tabKuis").disabled=false;document.getElementById("journey2").classList.add("active");document.getElementById("journey3").classList.add("active");}},onStateChange:onPlayerStateChange,onError:onPlayerError}});}
+function onPlayerStateChange(event){
+ if(event.data===YT.PlayerState.PLAYING){let title=player.getVideoData()?.title||"Video sedang diputar";setStatus(title,"live");startVideoProgress();}
+ else if(event.data===YT.PlayerState.PAUSED){setStatus("Video dijeda. Lanjutkan hingga selesai.","");}
+ else if(event.data===YT.PlayerState.BUFFERING){setStatus("Video sedang dimuat…","live");}
+ else if(event.data===YT.PlayerState.ENDED){
+   const id=player.getVideoData()?.video_id;
+   if(id && VIDEO_IDS.includes(id)){watchedVideos.add(id);localStorage.setItem(WATCHED_KEY,JSON.stringify([...watchedVideos]));}
+   const count=VIDEO_IDS.filter(id=>watchedVideos.has(id)).length;
+   const pct=Math.round(count/VIDEO_IDS.length*100);
+   document.getElementById("videoProgress").style.width=pct+"%";
+   document.getElementById("videoPercent").textContent=pct+"%";
+   if(count===VIDEO_IDS.length){unlock();}
+   else {setStatus("Video selesai ("+count+"/4). Lanjutkan ke video berikutnya dalam playlist.","live");}
+ }
+}
 function startVideoProgress(){if(window.videoProgressLoop)return;window.videoProgressLoop=setInterval(()=>{if(!player||!playerReady||videoCompleted)return;let d=player.getDuration(),t=player.getCurrentTime();if(d>0){let p=Math.min(99,Math.floor(t/d*100));document.getElementById("videoProgress").style.width=p+"%";document.getElementById("videoPercent").textContent=p+"%";}},1000);}
 function onPlayerError(event){let msg="Video tidak dapat diputar di dalam halaman (kode "+event.data+").";if(event.data===101||event.data===150)msg="Pemilik video tidak mengizinkan pemutaran melalui embed. Buka video langsung di YouTube; status selesai mungkin tidak dapat dideteksi di halaman ini.";document.getElementById("videoFallback").classList.remove("hidden");document.getElementById("videoFallback").innerHTML="<div><strong>Video tidak dapat dimuat</strong><small>"+msg+"</small><p><a style='color:#8ce2d6' href='https://www.youtube.com/watch?v="+VIDEO_ID+"' target='_blank' rel='noopener'>Buka video di YouTube ↗</a></p></div>";setStatus("Terjadi kendala pada pemutar video.","");}
 (function loadYT(){let s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);})();
